@@ -1,0 +1,249 @@
+﻿@using SV22T1020340.Models.Sales
+@using SV22T1020340.BusinessLayers
+@using SV22T1020340.Models.Common
+@{
+    ViewBag.Title = "Trang chủ";
+
+    var today = DateTime.Today;
+
+    // Đơn hàng hôm nay (tất cả trạng thái)
+    var todayOrders = await SalesDataService.ListOrdersAsync(new OrderSearchInput
+    {
+        Page = 1, PageSize = 0, SearchValue = "",
+        DateFrom = today, DateTo = today, Status = 0
+    });
+
+    // Doanh thu hôm nay (đơn hoàn tất)
+    var completedToday = await SalesDataService.ListOrdersAsync(new OrderSearchInput
+    {
+        Page = 1, PageSize = 0, SearchValue = "",
+        DateFrom = today, DateTo = today, Status = OrderStatusEnum.Completed
+    });
+    decimal todayRevenue = completedToday.DataItems.Sum(o => o.SumOfPrice);
+
+    // Tổng khách hàng
+    var customers = await PartnerDataService.ListCustomersAsync(new PaginationSearchInput
+    { Page = 1, PageSize = 0, SearchValue = "" });
+
+    // Tổng mặt hàng
+    var products = await CatalogDataService.ListProductsAsync(new ProductSearchInput
+    { Page = 1, PageSize = 0, SearchValue = "" });
+
+    // Đơn hàng cần xử lý (New + Accepted + Shipping)
+    var newOrders      = await SalesDataService.ListOrdersAsync(new OrderSearchInput { Page = 1, PageSize = 10, SearchValue = "", Status = OrderStatusEnum.New });
+    var acceptedOrders = await SalesDataService.ListOrdersAsync(new OrderSearchInput { Page = 1, PageSize = 10, SearchValue = "", Status = OrderStatusEnum.Accepted });
+    var shippingOrders = await SalesDataService.ListOrdersAsync(new OrderSearchInput { Page = 1, PageSize = 10, SearchValue = "", Status = OrderStatusEnum.Shipping });
+
+    var pendingAll = newOrders.DataItems
+        .Concat(acceptedOrders.DataItems)
+        .Concat(shippingOrders.DataItems)
+        .OrderByDescending(o => o.OrderTime)
+        .Take(10)
+        .ToList();
+
+    // Top sản phẩm bán chạy
+    var topProducts = await SalesDataService.GetTopSellingProductsAsync(5);
+
+    // Doanh thu 6 tháng gần nhất
+    var revenueByMonth = new List<decimal>();
+    var monthLabels    = new List<string>();
+    for (int i = 5; i >= 0; i--)
+    {
+        var month    = DateTime.Today.AddMonths(-i);
+        var firstDay = new DateTime(month.Year, month.Month, 1);
+        var lastDay  = firstDay.AddMonths(1).AddDays(-1);
+        var monthData = await SalesDataService.ListOrdersAsync(new OrderSearchInput
+        {
+            Page = 1, PageSize = 0, SearchValue = "",
+            DateFrom = firstDay, DateTo = lastDay,
+            Status = OrderStatusEnum.Completed
+        });
+        revenueByMonth.Add(monthData.DataItems.Sum(o => o.SumOfPrice) / 1_000_000m);
+        monthLabels.Add($"Tháng {month.Month}/{month.Year}");
+    }
+}
+
+<!-- Thống kê nhanh -->
+<div class="row">
+    <div class="col-lg-3 col-6">
+        <div class="card text-bg-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Doanh thu hôm nay</h6>
+                        <h3 class="mb-0">@todayRevenue.ToString("N0") đ</h3>
+                    </div>
+                    <i class="bi bi-currency-dollar fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-6">
+        <div class="card text-bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Đơn hàng hôm nay</h6>
+                        <h3 class="mb-0">@todayOrders.RowCount</h3>
+                    </div>
+                    <i class="bi bi-receipt fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-6">
+        <div class="card text-bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Khách hàng</h6>
+                        <h3 class="mb-0">@customers.RowCount</h3>
+                    </div>
+                    <i class="bi bi-people fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-6">
+        <div class="card text-bg-danger">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Sản phẩm</h6>
+                        <h3 class="mb-0">@products.RowCount</h3>
+                    </div>
+                    <i class="bi bi-box-seam fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Biểu đồ & Top sản phẩm -->
+<div class="row mt-3">
+    <div class="col-lg-8">
+        <div class="card card-success card-outline">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-bar-chart me-1"></i>Doanh thu theo tháng
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="revenueChart" height="150"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card card-info card-outline">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-star me-1"></i>Top sản phẩm bán chạy
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    @if (!topProducts.Any())
+                    {
+                        <li class="list-group-item text-muted fst-italic">Chưa có dữ liệu</li>
+                    }
+                    @foreach (var p in topProducts)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            @p.ProductName
+                            <span class="badge bg-success">@p.TotalQuantity</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Đơn hàng cần xử lý -->
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card card-primary card-outline">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-clock-history me-1"></i>Đơn hàng cần xử lý
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Khách hàng</th>
+                            <th>Ngày</th>
+                            <th class="text-end">Tổng tiền</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!pendingAll.Any())
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted fst-italic py-3">
+                                    Không có đơn hàng nào cần xử lý
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var item in pendingAll)
+                        {
+                            <tr>
+                                <td><a href="@Url.Action("Detail","Order", new { id = item.OrderID })">#@item.OrderID</a></td>
+                                <td>@(string.IsNullOrEmpty(item.CustomerName) ? "Khách vãng lai" : item.CustomerName)</td>
+                                <td>@item.OrderTime.ToString("dd/MM/yyyy")</td>
+                                <td class="text-end">@item.SumOfPrice.ToString("N0") đ</td>
+                                <td>
+                                    @if (item.Status == OrderStatusEnum.New)
+                                    {
+                                        <span class="badge bg-danger">Đang chờ duyệt</span>
+                                    }
+                                    else if (item.Status == OrderStatusEnum.Accepted)
+                                    {
+                                        <span class="badge bg-warning text-dark">Chờ giao hàng</span>
+                                    }
+                                    else if (item.Status == OrderStatusEnum.Shipping)
+                                    {
+                                        <span class="badge bg-primary">Đang giao</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthLabels)),
+                datasets: [{
+                    label: 'Doanh thu (triệu đồng)',
+                    data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(revenueByMonth)),
+                    backgroundColor: 'rgba(13,110,253,0.7)',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: true, position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => ctx.raw.toFixed(1) + ' triệu đồng'
+                        }
+                    }
+                },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    </script>
+}

@@ -1,0 +1,119 @@
+@using SV22T1020340.Models.Sales
+@using SV22T1020340.Models.Common
+@using SV22T1020340.Models.DataDictionary
+@model OrderViewInfo
+@{
+    ViewBag.Title = "Đặt hàng";
+    var details   = ViewBag.Details  as List<OrderDetailViewInfo> ?? new();
+    var total     = (decimal)(ViewBag.Total ?? 0m);
+    var provinces = ViewBag.Provinces as List<Province> ?? new();
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="@Url.Action("Index","Home")" class="text-primary-shop">Trang chủ</a></li>
+        <li class="breadcrumb-item"><a href="@Url.Action("Index","Cart")" class="text-primary-shop">Giỏ hàng</a></li>
+        <li class="breadcrumb-item active">Đặt hàng</li>
+    </ol>
+</nav>
+
+<h5 class="section-title mb-4">Xác nhận đặt hàng</h5>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger mb-3">
+        @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+            <div><i class="bi bi-exclamation-circle me-1"></i>@e.ErrorMessage</div>
+        }
+    </div>
+}
+
+<form method="post" action="@Url.Action("PlaceOrder","Order")">
+    <input type="hidden" name="cartID" value="@Model.OrderID" />
+
+    <div class="row g-4">
+        <!-- ĐỊA CHỈ GIAO HÀNG -->
+        <div class="col-md-7">
+            <div class="card-shop mb-4">
+                <h6 class="fw-bold mb-3">
+                    <i class="bi bi-geo-alt me-2 text-primary-shop"></i>Địa chỉ giao hàng
+                </h6>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Tỉnh/Thành <span class="text-danger">*</span></label>
+                    <select name="deliveryProvince" class="form-select">
+                        <option value="">-- Chọn Tỉnh/Thành --</option>
+                        @foreach (var p in provinces)
+                        {
+                            <option value="@p.ProvinceName"
+                                    selected="@(Model.DeliveryProvince == p.ProvinceName ? "selected" : null)">
+                                @p.ProvinceName
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Địa chỉ cụ thể <span class="text-danger">*</span></label>
+                    <textarea name="deliveryAddress" class="form-control" rows="3"
+                              placeholder="Số nhà, đường, phường/xã...">@Model.DeliveryAddress</textarea>
+                </div>
+            </div>
+
+            <!-- THÔNG TIN KHÁCH HÀNG -->
+            <div class="card-shop">
+                <h6 class="fw-bold mb-3">
+                    <i class="bi bi-person me-2 text-primary-shop"></i>Thông tin khách hàng
+                </h6>
+                <div class="text-muted small">
+                    <div class="mb-1"><strong>Họ tên:</strong> @Model.CustomerName</div>
+                    @if (!string.IsNullOrEmpty(Model.CustomerEmail))
+                    {
+                        <div class="mb-1"><strong>Email:</strong> @Model.CustomerEmail</div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.CustomerPhone))
+                    {
+                        <div><strong>Điện thoại:</strong> @Model.CustomerPhone</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- TÓM TẮT ĐƠN HÀNG -->
+        <div class="col-md-5">
+            <div class="card-shop">
+                <h6 class="fw-bold mb-3">
+                    <i class="bi bi-receipt me-2 text-primary-shop"></i>Đơn hàng (@details.Sum(d => d.Quantity) sản phẩm)
+                </h6>
+
+                @foreach (var item in details)
+                {
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="@(string.IsNullOrEmpty(item.Photo) ? "/images/nophoto.png" : "/images/products/" + item.Photo)"
+                                 style="width:44px; height:44px; object-fit:cover; border-radius:4px;"
+                                 onerror="this.src='/images/nophoto.png'" />
+                            <div>
+                                <div class="small fw-semibold">@item.ProductName</div>
+                                <div class="small text-muted">x@(item.Quantity)</div>
+                            </div>
+                        </div>
+                        <span class="small fw-semibold">@((item.Quantity * item.SalePrice).ToString("N0")) đ</span>
+                    </div>
+                }
+
+                <div class="d-flex justify-content-between fw-bold fs-6 mt-3 pt-2">
+                    <span>Tổng cộng</span>
+                    <span style="color:#e53935;">@total.ToString("N0") đ</span>
+                </div>
+
+                <button type="submit" class="btn-shop-primary mt-4 d-block text-center py-3">
+                    <i class="bi bi-bag-check me-2"></i>Xác nhận đặt hàng
+                </button>
+
+                <a href="@Url.Action("Index","Cart")" class="btn btn-outline-secondary w-100 mt-2">
+                    <i class="bi bi-arrow-left me-1"></i>Quay lại giỏ hàng
+                </a>
+            </div>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,80 @@
+﻿@using SV22T1020340.Models.Catalog
+@model PagedResult<Product>
+@{
+    Layout = null;
+    int orderID = ViewBag.OrderID;
+}
+<div class="modal-header">
+    <strong class="modal-title">
+        <i class="bi bi-search me-1"></i>
+        Thêm mặt hàng vào đơn hàng
+    </strong>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+<div class="modal-body" style="max-height:70vh; overflow-y:auto;">
+    <div class="mb-3">
+        <div class="input-group">
+            <input type="text" id="searchValueInDetail"
+                   class="form-control"
+                   placeholder="Tên mặt hàng cần tìm..." autofocus
+                   onkeydown="if(event.key==='Enter'){searchInDetail(null,1);return false;}" />
+            <button type="button" class="btn btn-info" onclick="searchInDetail(null, 1)">
+                <i class="bi bi-search"></i>
+            </button>
+        </div>
+    </div>
+    <div id="searchResultInDetail">
+        <div class="text-center py-2"><span>Đang tải...</span></div>
+    </div>
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+</div>
+<script>
+    const _orderID = @orderID;
+    const _pageSize = 5;
+
+    window.searchInDetail = function(event, page) {
+        if (event) event.preventDefault();
+        const searchValue = document.getElementById('searchValueInDetail')?.value || '';
+        const container = document.getElementById('searchResultInDetail');
+        if (!container) return;
+        container.innerHTML = '<div class="text-center py-2"><span>Đang tải...</span></div>';
+        const params = new URLSearchParams({
+            orderID: _orderID,
+            searchValue: searchValue,
+            pageSize: _pageSize,
+            page: page || 1
+        });
+        fetch('/Order/SearchProductInDetail?' + params.toString())
+            .then(res => res.text())
+            .then(html => { container.innerHTML = html; })
+            .catch(() => { container.innerHTML = '<p class="text-danger">Không tải được dữ liệu</p>'; });
+    };
+
+    window.addItemToOrder = function(orderID, productID, salePrice) {
+        const qty = parseInt(document.getElementById('qty_' + productID)?.value || 1);
+        if (qty <= 0) { alert('Số lượng phải lớn hơn 0'); return; }
+        const formData = new FormData();
+        formData.append('orderID', orderID);
+        formData.append('productID', productID);
+        formData.append('quantity', qty);
+        formData.append('salePrice', salePrice);
+        fetch('/Order/AddOrderItem', { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(result => {
+                if (result.code !== 1) { alert(result.message || 'Không thể thêm'); return; }
+                const modal = bootstrap.Modal.getInstance(document.getElementById('dialogModal'));
+                if (modal) modal.hide();
+                if (typeof loadOrderDetails === 'function') loadOrderDetails();
+            })
+            .catch(() => alert('Không thể thêm mặt hàng'));
+    };
+
+    window.paginateInDetail = function(page) {
+        window.searchInDetail(null, page);
+    };
+
+    // Gọi thẳng khi script chạy
+    window.searchInDetail(null, 1);
+</script>

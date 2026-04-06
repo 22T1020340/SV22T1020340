@@ -1,0 +1,213 @@
+@using SV22T1020340.Models.Sales
+@using static SV22T1020340.Models.Sales.OrderStatusEnum
+@model OrderViewInfo
+@{
+    ViewBag.Title = "Chi tiết đơn hàng";
+    var details = ViewBag.Details as List<OrderDetailViewInfo> ?? new();
+    // Tính tổng từ details nếu SumOfPrice chưa được DB trả về đúng
+    var displayTotal = Model.SumOfPrice > 0
+        ? Model.SumOfPrice
+        : details.Sum(d => d.Quantity * d.SalePrice);
+
+    var statusMap = new Dictionary<OrderStatusEnum, (string Label, string Css)>
+    {
+        { New,       ("Chờ xác nhận", "bg-warning text-dark")    },
+        { Accepted,  ("Đã duyệt",     "bg-info text-white")      },
+        { Shipping,  ("Đang giao",    "bg-primary text-white")   },
+        { Completed, ("Hoàn tất",     "bg-success text-white")   },
+        { Cancelled, ("Đã huỷ",       "bg-secondary text-white") },
+        { Rejected,  ("Từ chối",      "bg-danger text-white")    },
+    };
+    var (statusLabel, statusCss) = statusMap.TryGetValue(Model.Status, out var s)
+        ? s : ("Không rõ", "bg-secondary text-white");
+
+    // Mỗi phần tử = (enum tương ứng, icon, nhãn)
+    var steps = new[]
+    {
+        (Status: New,       Icon: "bi-clipboard-check", Label: "Xác nhận"  ),
+        (Status: Accepted,  Icon: "bi-truck",           Label: "Đang giao" ),
+        (Status: Shipping,  Icon: "bi-box-seam",        Label: "Đã nhận"   ),
+        (Status: Completed, Icon: "bi-star",            Label: "Hoàn tất"  ),
+    };
+
+    // isCancelled: đơn huỷ hoặc từ chối → hiện banner thay tracker
+    bool isCancelled = Model.Status == Cancelled || Model.Status == Rejected;
+}
+
+@section Styles {
+<style>
+@@keyframes trackerPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(249,168,37,.5); }
+    50%       { box-shadow: 0 0 0 7px rgba(249,168,37,0); }
+}
+.tracker-pulse { animation: trackerPulse 1.8s ease-in-out infinite; }
+</style>
+}
+
+
+
+@if (TempData["OrderSuccess"] != null)
+{
+    <div class="alert alert-success mb-3">
+        <i class="bi bi-check-circle me-2"></i>
+        Đặt hàng thành công! Cảm ơn bạn đã mua sắm. Chúng tôi sẽ liên hệ xác nhận sớm nhất.
+    </div>
+}
+
+<h5 class="section-title mb-4">Chi tiết đơn hàng</h5>
+
+<!-- ===== TRACKER TRẠNG THÁI ===== -->
+<div class="card-shop mb-4">
+    @if (isCancelled)
+    {
+        <div class="d-flex align-items-center gap-3 py-1">
+            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width:48px; height:48px; background:#ffebee; border:2px solid #c62828;">
+                <i class="bi bi-x-circle-fill" style="font-size:22px; color:#c62828;"></i>
+            </div>
+            <div>
+                <div class="fw-semibold" style="color:#c62828;">
+                    @(Model.Status == Cancelled ? "Đơn hàng đã bị huỷ" : "Đơn hàng đã bị từ chối")
+                </div>
+                <div class="small text-muted">Vui lòng liên hệ hỗ trợ nếu cần thêm thông tin.</div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex align-items-center justify-content-between" style="padding: 4px 0;">
+            @for (int i = 0; i < steps.Length; i++)
+            {
+                // So sánh trực tiếp bằng enum value — không dùng index số
+                bool isDone    = (int)Model.Status > (int)steps[i].Status;
+                bool isCurrent = Model.Status == steps[i].Status;
+
+                string circleCss  = isDone    ? "background:#e8f5e9; border:2px solid #2e7d32;"
+                                  : isCurrent ? "background:#fff8e1; border:2.5px solid #f9a825;"
+                                              : "background:#f5f5f5; border:1.5px solid #ddd;";
+                string iconColor  = isDone    ? "#2e7d32"
+                                  : isCurrent ? "#f57f17"
+                                              : "#bbb";
+                string labelColor = iconColor;
+                string pulseClass = isCurrent ? "tracker-pulse" : "";
+
+                <div class="d-flex flex-column align-items-center gap-1 position-relative" style="flex:1;">
+                    @if (i > 0)
+                    {
+                        string lineColor = (int)Model.Status >= (int)steps[i].Status ? "#2e7d32" : "#e0e0e0";
+                        <div class="position-absolute"
+                             style="top:23px; right:50%; width:100%; height:2px; background:@lineColor; z-index:0;"></div>
+                    }
+                    <div class="rounded-circle d-flex align-items-center justify-content-center @pulseClass"
+                         style="width:46px; height:46px; @circleCss; position:relative; z-index:1;">
+                        @if (isDone)
+                        {
+                            <i class="bi bi-check-lg" style="font-size:20px; color:#2e7d32;"></i>
+                        }
+                        else
+                        {
+                            <i class="bi @steps[i].Icon" style="font-size:20px; color:@iconColor;"></i>
+                        }
+                    </div>
+                    <span class="text-center" style="font-size:12px; font-weight:600; color:@labelColor; line-height:1.3;">
+                        @steps[i].Label
+                    </span>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<div class="row g-4">
+
+    <!-- DANH SÁCH SẢN PHẨM -->
+    <div class="col-md-7">
+        <div class="card-shop mb-4">
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-bag me-2 text-primary-shop"></i>Sản phẩm đã đặt
+            </h6>
+
+            @foreach (var item in details)
+            {
+                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <img src="@(string.IsNullOrEmpty(item.Photo) ? "/images/nophoto.png" : "/images/products/" + item.Photo)"
+                             style="width:44px; height:44px; object-fit:cover; border-radius:4px;"
+                             onerror="this.src='/images/nophoto.png'" />
+                        <div>
+                            <div class="small fw-semibold">@item.ProductName</div>
+                            <div class="small text-muted">@(item.Quantity) &times; @item.SalePrice.ToString("N0") đ</div>
+                        </div>
+                    </div>
+                    <span class="small fw-semibold">@((item.Quantity * item.SalePrice).ToString("N0")) đ</span>
+                </div>
+            }
+
+            <div class="d-flex justify-content-between fw-bold fs-6 mt-3 pt-2">
+                <span>Tổng cộng</span>
+                <span style="color:#e53935;">@displayTotal.ToString("N0") đ</span>
+            </div>
+        </div>
+
+        <!-- NÚT ĐIỀU HƯỚNG -->
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="@Url.Action("History","Order")" class="btn btn-outline-secondary">
+                <i class="bi bi-clock-history me-1"></i>Lịch sử đơn hàng
+            </a>
+            <a href="@Url.Action("Index","Home")" class="btn btn-success px-4">
+                <i class="bi bi-house me-1"></i>Tiếp tục mua sắm
+            </a>
+        </div>
+    </div>
+
+    <!-- THÔNG TIN ĐƠN HÀNG -->
+    <div class="col-md-5">
+        <div class="card-shop mb-4">
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-info-circle me-2 text-primary-shop"></i>Thông tin đơn hàng
+            </h6>
+            <table class="table table-sm table-borderless mb-0 small">
+                <tr>
+                    <td class="text-muted" style="width:40%">Mã đơn</td>
+                    <td class="fw-semibold">#@Model.OrderID</td>
+                </tr>
+                <tr>
+                    <td class="text-muted">Ngày đặt</td>
+                    <td>@Model.OrderTime.ToString("dd/MM/yyyy HH:mm")</td>
+                </tr>
+                <tr>
+                    <td class="text-muted">Trạng thái</td>
+                    <td><span class="badge @statusCss">@statusLabel</span></td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="card-shop mb-4">
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-geo-alt me-2 text-primary-shop"></i>Địa chỉ giao hàng
+            </h6>
+            <div class="small text-muted">
+                <div class="mb-1">@Model.DeliveryProvince</div>
+                <div>@Model.DeliveryAddress</div>
+            </div>
+        </div>
+
+        <div class="card-shop">
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-person me-2 text-primary-shop"></i>Thông tin khách hàng
+            </h6>
+            <div class="small text-muted">
+                <div class="mb-1"><strong>Họ tên:</strong> @Model.CustomerName</div>
+                @if (!string.IsNullOrEmpty(Model.CustomerEmail))
+                {
+                    <div class="mb-1"><strong>Email:</strong> @Model.CustomerEmail</div>
+                }
+                @if (!string.IsNullOrEmpty(Model.CustomerPhone))
+                {
+                    <div><strong>Điện thoại:</strong> @Model.CustomerPhone</div>
+                }
+            </div>
+        </div>
+    </div>
+
+</div>

@@ -1,0 +1,167 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewBag.Title != null ? ViewBag.Title + " — VMQ Shop" : "VMQ Shop")</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+
+<!-- ===== TOP BAR ===== -->
+<div class="topbar">
+    <div class="container d-flex justify-content-between align-items-center py-1">
+        <span class="small"><i class="bi bi-telephone me-1"></i>Hotline: <strong>0999 999 xxx</strong></span>
+        <div class="d-flex gap-3 small">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a href="@Url.Action("Profile","Account")" class="topbar-link">
+                    <i class="bi bi-person-circle me-1"></i>Xin chào, <strong>@User.Identity.Name</strong>!
+                </a>
+                <a href="@Url.Action("Logout","Account")" class="topbar-link">
+                    <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất
+                </a>
+            }
+            else
+            {
+                <a href="@Url.Action("Login","Account")" class="topbar-link">
+                    <i class="bi bi-person me-1"></i>Đăng nhập
+                </a>
+                <a href="@Url.Action("Register","Account")" class="topbar-link">
+                    <i class="bi bi-person-plus me-1"></i>Đăng ký
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- ===== HEADER ===== -->
+<header class="site-header shadow-sm">
+    <div class="container">
+        <div class="row align-items-center py-3 g-2">
+            <!-- Logo -->
+            <div class="col-auto">
+                <a href="@Url.Action("Index","Home")" class="text-decoration-none d-flex align-items-center gap-2">
+                    <i class="bi bi-bag-heart-fill fs-2 text-primary-shop"></i>
+                    <div class="lh-1">
+                        <div class="fw-bold fs-5 text-primary-shop">VMQ</div>
+                        <div class="small text-muted" style="font-size:11px;">SHOP</div>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Search -->
+            <div class="col">
+                <form action="@Url.Action("Index","Product")" method="get" class="search-form">
+                    <div class="input-group">
+                        <input type="text"
+                               name="searchValue"
+                               class="form-control search-input"
+                               placeholder="Bạn muốn tìm gì ..."
+                               value="@ViewBag.SearchValue" />
+                        <button class="btn btn-primary-shop" type="submit">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Cart -->
+            <div class="col-auto">
+                <a href="@Url.Action("Index","Cart")" class="cart-btn text-decoration-none d-flex align-items-center gap-2">
+                    <div style="position:relative; display:inline-block;">
+                        <i class="bi bi-cart3 fs-3 text-primary-shop"></i>
+                        <span id="cartBadge" class="cart-badge d-none">0</span>
+                    </div>
+                    <span class="small text-muted">Giỏ hàng</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="site-nav">
+    <div class="container">
+        <div class="d-flex align-items-center justify-content-center w-100">
+            <div class="nav-links d-flex align-items-center gap-1">
+                <a href="@Url.Action("Index","Home")" class="nav-link-item @(ViewBag.ActiveMenu == "home" ? "active" : "")">
+                    Trang Chủ
+                </a>
+                <a href="@Url.Action("Index","Product")" class="nav-link-item @(ViewBag.ActiveMenu == "product" ? "active" : "")">
+                    Sản Phẩm
+                </a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a href="@Url.Action("History","Order")" class="nav-link-item @(ViewBag.ActiveMenu == "order" ? "active" : "")">
+                        Đơn Hàng
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main class="main-content">
+    <div class="container py-3">
+        @RenderBody()
+    </div>
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer class="site-footer mt-5">
+    <div class="container py-4">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i class="bi bi-bag-heart-fill fs-4 text-white"></i>
+                    <span class="fw-bold fs-5 text-white">VMQ Shop</span>
+                </div>
+                <p class="text-white-50 small">
+                    Cửa hàng trực tuyến uy tín, chất lượng. Cam kết sản phẩm chính hãng, giao hàng nhanh chóng.
+                </p>
+            </div>
+            <div class="col-md-4">
+                <h6 class="text-white fw-bold mb-3">Liên kết nhanh</h6>
+                <ul class="list-unstyled">
+                    <li><a href="@Url.Action("Index","Home")" class="footer-link">Trang chủ</a></li>
+                    <li><a href="@Url.Action("Index","Product")" class="footer-link">Sản phẩm</a></li>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <li><a href="@Url.Action("History","Order")" class="footer-link">Lịch sử mua hàng</a></li>
+                        <li><a href="@Url.Action("Profile","Account")" class="footer-link">Thông tin cá nhân</a></li>
+                    }
+                    else
+                    {
+                        <li><a href="@Url.Action("Login","Account")" class="footer-link">Đăng nhập</a></li>
+                        <li><a href="@Url.Action("Register","Account")" class="footer-link">Đăng ký</a></li>
+                    }
+                </ul>
+            </div>
+            <div class="col-md-4">
+                <h6 class="text-white fw-bold mb-3">Liên hệ</h6>
+                <ul class="list-unstyled text-white-50 small">
+                    <li class="mb-1"><i class="bi bi-telephone me-2"></i>0999 999 xxx</li>
+                    <li class="mb-1"><i class="bi bi-envelope me-2"></i>contact@vmqshop.com</li>
+                    <li class="mb-1"><i class="bi bi-geo-alt me-2"></i>123 Đường ABC, TP. Huế</li>
+                </ul>
+            </div>
+        </div>
+        <hr class="border-secondary mt-3" />
+        <div class="text-center text-white-50 small">
+            © @DateTime.Now.Year VMQ Shop. All rights reserved.
+        </div>
+    </div>
+</footer>
+
+<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

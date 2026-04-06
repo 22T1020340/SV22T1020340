@@ -1,0 +1,72 @@
+@using SV22T1020340.Models.Catalog
+@using SV22T1020340.Models.Common
+@model PagedResult<Product>
+@{
+    Layout = null;
+    int orderID = ViewBag.OrderID;
+}
+
+@if (Model == null || !Model.DataItems.Any())
+{
+    <div class="text-muted fst-italic text-center py-3">Không tìm thấy mặt hàng nào.</div>
+}
+else
+{
+    <table class="table table-bordered table-hover align-middle mb-2">
+        <thead class="table-secondary text-center">
+            <tr>
+                <th style="width:55px">Ảnh</th>
+                <th>Tên hàng</th>
+                <th style="width:80px">ĐVT</th>
+                <th style="width:130px">Giá bán</th>
+                <th style="width:100px">Số lượng</th>
+                <th style="width:60px"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.DataItems)
+            {
+                <tr>
+                    <td class="text-center">
+                        <img src="/images/products/@p.Photo"
+                             onerror="this.src='/images/nophoto.png'"
+                             style="width:45px;height:45px;object-fit:cover;border-radius:4px;" />
+                    </td>
+                    <td>@p.ProductName</td>
+                    <td class="text-center">@p.Unit</td>
+                    <td class="text-end">@p.Price.ToString("N0")</td>
+                    <td class="text-center">
+                        <input type="number"
+                               id="qty_@p.ProductID"
+                               value="1" min="1"
+                               class="form-control form-control-sm text-center"
+                               style="width:65px;display:inline-block;" />
+                    </td>
+                    <td class="text-center">
+                        <button type="button"
+                                class="btn btn-sm btn-success"
+                                title="Thêm vào đơn"
+                                onclick="addItemToOrder(@orderID, @p.ProductID, @p.Price)">
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Model.PageCount > 1)
+    {
+        <nav>
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                @for (int i = 1; i <= Model.PageCount; i++)
+                {
+                    <li class="page-item @(i == Model.Page ? "active" : "")">
+                        <a class="page-link" href="javascript:;"
+                           onclick="paginateInDetail(@i)">@i</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}

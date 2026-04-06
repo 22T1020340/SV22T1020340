@@ -1,0 +1,8 @@
+@using SV22T1020340.Models.Catalog
+@model List<Category>
+@foreach (var cat in Model)
+{
+    <a href="@Url.Action("Index","Product", new { categoryID = cat.CategoryID })">
+        @cat.CategoryName
+    </a>
+}

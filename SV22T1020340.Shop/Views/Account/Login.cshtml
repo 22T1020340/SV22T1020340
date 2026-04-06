@@ -1,0 +1,81 @@
+@{
+    ViewBag.Title = "Đăng nhập";
+
+    var isPost = Context.Request.Method == "POST";
+    var fEmail = isPost ? Context.Request.Form["email"].ToString() : "";
+}
+
+@if (TempData["RegisterSuccess"] != null)
+{
+    <div class="alert alert-success text-center">
+        <i class="bi bi-check-circle me-2"></i>@TempData["RegisterSuccess"]
+    </div>
+}
+
+<div class="auth-card">
+    <div class="text-center mb-4">
+        <i class="bi bi-bag-heart-fill fs-1 text-primary-shop"></i>
+        <h4 class="auth-title mt-2">Đăng nhập VMQ Shop</h4>
+    </div>
+
+    <form method="post" action="@Url.Action("Login","Account", new { returnUrl = ViewBag.ReturnUrl })">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger">
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div><i class="bi bi-exclamation-circle me-1"></i>@error.ErrorMessage</div>
+                }
+            </div>
+        }
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Email</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                <input type="email" name="email" class="form-control"
+                       placeholder="Nhập email..." value="@fEmail" autofocus />
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold">Mật khẩu</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                <input type="password" name="password" id="passwordInput"
+                       class="form-control" placeholder="Nhập mật khẩu..." />
+                <button type="button" class="btn btn-outline-secondary"
+                        onclick="togglePassword()">
+                    <i class="bi bi-eye" id="eyeIcon"></i>
+                </button>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-shop-primary mb-3">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Đăng nhập
+        </button>
+
+        <div class="text-center text-muted small">
+            Chưa có tài khoản?
+            <a href="@Url.Action("Register","Account")" class="text-primary-shop fw-semibold">
+                Đăng ký ngay
+            </a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+<script>
+function togglePassword() {
+    const input = document.getElementById('passwordInput');
+    const icon  = document.getElementById('eyeIcon');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'bi bi-eye-slash';
+    } else {
+        input.type = 'password';
+        icon.className = 'bi bi-eye';
+    }
+}
+</script>
+}

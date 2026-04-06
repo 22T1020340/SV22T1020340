@@ -1,0 +1,171 @@
+@using SV22T1020340.Models.Catalog
+@using SV22T1020340.Models.Common
+@model ProductSearchInput
+@{
+    ViewBag.Title = "Sản phẩm";
+    var categories = ViewBag.Categories as List<Category> ?? new();
+}
+
+<div class="row g-3">
+    <!-- FILTER SIDEBAR -->
+    <div class="col-md-3">
+        <div class="filter-card mb-3">
+            <div class="filter-title">Danh mục</div>
+            <a href="javascript:;" data-catid="0"
+               class="filter-item @(Model.CategoryID == 0 ? "active" : "")"
+               onclick="filterByCategory(0)">
+                <i class="bi bi-grid me-2"></i>Tất cả
+            </a>
+            @foreach (var cat in categories)
+            {
+                <a href="javascript:;" data-catid="@cat.CategoryID"
+                   class="filter-item @(Model.CategoryID == cat.CategoryID ? "active" : "")"
+                   onclick="filterByCategory(@cat.CategoryID)">
+                    <i class="bi bi-chevron-right me-2"></i>@cat.CategoryName
+                </a>
+            }
+        </div>
+
+        <div class="filter-card">
+            <div class="filter-title">Khoảng giá</div>
+            <div class="mb-2">
+                <label class="small text-muted">Giá từ</label>
+                <input type="number" id="inputMinPrice" asp-for="MinPrice"
+                       class="form-control form-control-sm" placeholder="0" min="0" />
+            </div>
+            <div class="mb-3">
+                <label class="small text-muted">Đến</label>
+                <input type="number" id="inputMaxPrice" asp-for="MaxPrice"
+                       class="form-control form-control-sm" placeholder="Không giới hạn" min="0" />
+            </div>
+            <button class="btn-shop-primary" onclick="doSearch(1)">
+                <i class="bi bi-funnel me-1"></i>Lọc
+            </button>
+            <button class="btn btn-sm btn-outline-secondary mt-2 w-100" onclick="clearFilter()">
+                Xóa lọc giá
+            </button>
+        </div>
+    </div>
+
+    <!-- PRODUCT LIST -->
+    <div class="col-md-9">
+        <!-- form ẩn chứa các tham số filter -->
+        <form id="formSearch" method="get" action="/Product/Search">
+            <input type="hidden" asp-for="CategoryID" id="inputCategoryID" />
+            <input type="hidden" asp-for="PageSize" />
+            <input type="hidden" name="searchValue" id="inputSearchValue" value="@Model.SearchValue" />
+        </form>
+
+        <div id="searchResult">
+            <div class="text-center py-4 text-muted">
+                <i class="bi bi-hourglass-split me-2"></i>Đang tải sản phẩm...
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+// Gắn sự kiện vào thanh search trên header
+var headerSearch = document.querySelector('input[name="searchValue"]');
+if (headerSearch) {
+    var searchTimer = null;
+    // Gõ → debounce 400ms → tìm
+    headerSearch.addEventListener('input', function() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function() { doSearch(1); }, 400);
+    });
+    // Nhấn submit form header → dùng AJAX thay vì reload
+    var headerForm = headerSearch.closest('form');
+    if (headerForm) {
+        headerForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            doSearch(1);
+        });
+    }
+}
+
+function doSearch(pg) {
+    // Đồng bộ searchValue từ header vào hidden input của formSearch
+    var headerInput = document.querySelector('input[name="searchValue"]');
+    if (headerInput) {
+        document.getElementById('inputSearchValue').value = headerInput.value;
+    }
+    loadSearch(pg);
+}
+
+function filterByCategory(id) {
+    document.getElementById('inputCategoryID').value = id;
+    document.querySelectorAll('[data-catid]').forEach(function(el) {
+        el.classList.toggle('active', parseInt(el.dataset.catid) === id);
+    });
+    loadSearch(1);
+}
+
+function clearFilter() {
+    document.getElementById('inputMinPrice').value = '';
+    document.getElementById('inputMaxPrice').value = '';
+    document.getElementById('inputCategoryID').value = 0;
+    document.querySelectorAll('[data-catid]').forEach(function(el) {
+        el.classList.toggle('active', parseInt(el.dataset.catid) === 0);
+    });
+    loadSearch(1);
+}
+
+function loadSearch(pg) {
+    var form   = document.getElementById('formSearch');
+    var minEl  = document.getElementById('inputMinPrice');
+    var maxEl  = document.getElementById('inputMaxPrice');
+
+    var params = new URLSearchParams(new FormData(form));
+    params.set('minPrice', parseFloat(minEl ? minEl.value : 0) || 0);
+    params.set('maxPrice', parseFloat(maxEl ? maxEl.value : 0) || 0);
+    params.set('page',     pg || 1);
+
+    var target = document.getElementById('searchResult');
+    target.style.opacity = '0.5';
+
+    fetch('/Product/Search?' + params.toString(), {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(function(r) { return r.text(); })
+    .then(function(html) {
+        target.innerHTML    = html;
+        target.style.opacity = '1';
+        history.pushState(null, '', location.pathname + '?' + params.toString());
+    })
+    .catch(function() { target.style.opacity = '1'; });
+}
+
+function addToCart(productID, productName, price) {
+    fetch('/Cart/AddItem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productID: productID, quantity: 1, salePrice: price })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(result) {
+        if (result.code === 1) {
+            var badge = document.getElementById('cartBadge');
+            if (badge) { badge.textContent = result.cartCount; badge.classList.remove('d-none'); }
+            showToast(productName + ' đã được thêm vào giỏ!');
+        }
+    });
+}
+
+function showToast(msg) {
+    var t = document.createElement('div');
+    t.className = 'shop-toast';
+    t.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>' + msg;
+    document.body.appendChild(t);
+    setTimeout(function() { t.classList.add('show'); }, 10);
+    setTimeout(function() { t.classList.remove('show'); setTimeout(function() { t.remove(); }, 300); }, 2500);
+}
+
+// Tải sản phẩm khi vào trang
+document.addEventListener('DOMContentLoaded', function() {
+    var pg = parseInt(new URLSearchParams(location.search).get('page') || '1') || 1;
+    loadSearch(pg);
+});
+</script>
+}

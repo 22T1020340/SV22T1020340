@@ -1,0 +1,126 @@
+@using SV22T1020340.Models.Partner
+@model Customer
+@{
+    ViewBag.Title = "Thông tin cá nhân";
+}
+
+<div class="row g-4">
+    <!-- SIDEBAR -->
+    <div class="col-md-3">
+        <div class="card-shop text-center mb-3">
+            <i class="bi bi-person-circle fs-1 text-primary-shop"></i>
+            <div class="fw-bold mt-2">@Model.CustomerName</div>
+            <div class="small text-muted">@Model.Email</div>
+        </div>
+        <div class="card-shop">
+            <a asp-controller="Account" asp-action="Profile"
+               class="d-flex align-items-center gap-2 py-2 text-decoration-none text-primary-shop fw-semibold">
+                <i class="bi bi-person"></i> Thông tin cá nhân
+            </a>
+            <hr class="my-1" />
+            <a asp-controller="Account" asp-action="ChangePassword"
+               class="d-flex align-items-center gap-2 py-2 text-decoration-none text-dark">
+                <i class="bi bi-key"></i> Đổi mật khẩu
+            </a>
+            <hr class="my-1" />
+            <a asp-controller="Account" asp-action="Logout"
+               class="d-flex align-items-center gap-2 py-2 text-decoration-none text-danger">
+                <i class="bi bi-box-arrow-right"></i> Đăng xuất
+            </a>
+        </div>
+    </div>
+
+    <!-- FORM -->
+    <div class="col-md-9">
+        <div class="card-shop">
+            <h5 class="section-title">Thông tin cá nhân</h5>
+
+            <div id="profileAlert" class="alert d-none mb-3"></div>
+
+            <form id="profileForm">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Họ tên <span class="text-danger">*</span></label>
+                        <input type="text" name="customerName" class="form-control"
+                               value="@Model.CustomerName" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Tên giao dịch</label>
+                        <input type="text" name="contactName" class="form-control"
+                               value="@Model.ContactName" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input type="email" class="form-control" value="@Model.Email" disabled />
+                        <div class="form-text">Email không thể thay đổi.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Điện thoại</label>
+                        <input type="tel" name="phone" class="form-control" value="@Model.Phone" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Tỉnh/Thành</label>
+                        <select name="province" class="form-select">
+                            <option value="">-- Chọn Tỉnh/Thành --</option>
+                            @{
+                                var provinces = await SV22T1020340.BusinessLayers.DictionaryDataService.ListProvincesAsync();
+                            }
+                            @foreach (var p in provinces)
+                            {
+                                <option value="@p.ProvinceName"
+                                        selected="@(Model.Province == p.ProvinceName ? "selected" : null)">
+                                    @p.ProvinceName
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Địa chỉ</label>
+                        <textarea name="address" class="form-control" rows="2">@Model.Address</textarea>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" id="profileBtn" class="btn-shop-primary" style="width:auto; padding:10px 32px;">
+                        <i class="bi bi-check-circle me-2"></i>Lưu thay đổi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('profileForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var btn   = document.getElementById('profileBtn');
+    var alert = document.getElementById('profileAlert');
+    var data  = new URLSearchParams(new FormData(this));
+
+    btn.disabled  = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang lưu...';
+
+    fetch('/Account/Profile', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+        body:    data.toString()
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(json) {
+        alert.className = 'alert mb-3 ' + (json.success ? 'alert-success' : 'alert-danger');
+        alert.innerHTML = '<i class="bi bi-' + (json.success ? 'check' : 'exclamation') + '-circle me-2"></i>' + json.message;
+        alert.classList.remove('d-none');
+        setTimeout(function() { alert.classList.add('d-none'); }, 4000);
+    })
+    .catch(function() {
+        alert.className = 'alert alert-danger mb-3';
+        alert.textContent = 'Có lỗi xảy ra, vui lòng thử lại.';
+        alert.classList.remove('d-none');
+    })
+    .finally(function() {
+        btn.disabled  = false;
+        btn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Lưu thay đổi';
+    });
+});
+</script>
+}

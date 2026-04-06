@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SV22T1020340.Models\SV22T1020340.Models.csproj" />
+    <ProjectReference Include="..\SV22T1020340.BusinessLayers\SV22T1020340.BusinessLayers.csproj" />
+    <ProjectReference Include="..\SV22T1020340.DataLayers\SV22T1020340.DataLayers.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,60 @@
+﻿@model List<SV22T1020340.Models.Catalog.ProductPhoto>
+@{
+    int productID = ViewBag.ProductID ?? 0;
+}
+
+<div class="card card-primary card-outline mt-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-images me-2"></i>Ảnh mặt hàng
+        </h5>
+        <a href="~/Product/CreatePhoto/@productID" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus"></i> Thêm ảnh
+        </a>
+    </div>
+    <div class="card-body">
+        @if (Model == null || !Model.Any())
+        {
+            <p class="text-muted">Chưa có ảnh nào.</p>
+        }
+        else
+        {
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Ảnh</th>
+                        <th>Mô tả</th>
+                        <th>Thứ tự</th>
+                        <th>Ẩn</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var photo in Model)
+                    {
+                        <tr>
+                            <td>
+                                <img src="~/images/products/@photo.Photo"
+                                     style="max-height:60px;" class="img-thumbnail" />
+                            </td>
+                            <td>@photo.Description</td>
+                            <td>@photo.DisplayOrder</td>
+                            <td>@(photo.IsHidden ? "Ẩn" : "Hiện")</td>
+                            <td>
+                                <a href="~/Product/EditPhoto/@productID?photoId=@photo.PhotoID"
+                                   class="btn btn-sm btn-warning">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="~/Product/DeletePhoto/@productID?photoId=@photo.PhotoID"
+                                   class="btn btn-sm btn-danger"
+                                   onclick="return confirm('Bạn có chắc muốn xóa ảnh này không?')">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

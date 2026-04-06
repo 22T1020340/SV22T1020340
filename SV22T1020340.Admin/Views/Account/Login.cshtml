@@ -1,0 +1,73 @@
+﻿@model dynamic
+@{
+    ViewBag.Title = "Đăng nhập";
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title>LiteCommerce | Đăng nhập</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" href="~/lib/overlay-scrollbars/overlayscrollbars.min.css">
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+
+<body class="login-page bg-body-secondary">
+    <div class="login-box">
+        <div class="login-logo">
+            <a><b>VMQ </b>Shop</a>
+        </div>
+        <div class="card">
+            <div class="card-body login-card-body">
+                <p class="login-box-msg">Đăng nhập hệ thống</p>
+                
+                @* Dùng asp-action để tự động sinh Antiforgery Token *@
+                <form asp-controller="Account" asp-action="Login" method="post">
+                    
+                    <div class="input-group mb-3">
+                        @* Sửa lại thành Username (n viết thường) khớp với Controller *@
+                        <input type="text" name="username" value="@ViewBag.Username"
+                               class="form-control" placeholder="Email" autofocus />
+                        <div class="input-group-text"><span class="bi bi-envelope"></span></div>
+                    </div>
+                    
+                    <div class="input-group mb-3">
+                        <input type="password" name="password"
+                               class="form-control" placeholder="Mật khẩu" />
+                        <div class="input-group-text"><span class="bi bi-lock-fill"></span></div>
+                    </div>
+
+                    @* Hiển thị thông báo lỗi *@
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="mb-3">
+                            <span class="text-danger">
+                                @Html.ValidationMessage("Error")
+                            </span>
+                            @* Hiển thị các lỗi khác nếu có *@
+                            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        </div>
+                    }
+
+                    <div class="row">                        
+                        <div class="col-12">
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i> Đăng nhập
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>                
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/overlay-scrollbars/overlayscrollbars.browser.es6.min.js"></script>
+    <script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+    <script type="module" src="~/lib/adminlte/js/adminlte.js"></script>
+</body>
+</html>

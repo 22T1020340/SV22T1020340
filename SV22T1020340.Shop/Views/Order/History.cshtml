@@ -1,0 +1,77 @@
+@using SV22T1020340.Models.Sales
+@using static SV22T1020340.Models.Sales.OrderStatusEnum
+@model List<OrderViewInfo>
+@{
+    ViewBag.Title = "Lịch sử đơn hàng";
+    var statusMap = new Dictionary<OrderStatusEnum, (string Label, string Css)>
+    {
+        { New,       ("Chờ xác nhận", "bg-warning text-dark")    },
+        { Accepted,  ("Đã duyệt",     "bg-info text-white")      },
+        { Shipping,  ("Đang giao",    "bg-primary text-white")   },
+        { Completed, ("Hoàn tất",     "bg-success text-white")   },
+        { Cancelled, ("Đã huỷ",       "bg-secondary text-white") },
+        { Rejected,  ("Từ chối",      "bg-danger text-white")    },
+    };
+}
+
+
+<h5 class="section-title mb-4">Lịch sử đơn hàng</h5>
+@if (!Model.Any())
+{
+    <div class="card-shop text-center py-5">
+        <i class="bi bi-bag-x fs-1 text-muted mb-3 d-block"></i>
+        <p class="text-muted mb-3">Bạn chưa có đơn hàng nào.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-success px-4">
+            <i class="bi bi-shop me-1"></i>Bắt đầu mua sắm
+        </a>
+    </div>
+}
+else
+{
+    <div class="card-shop">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:80px">Mã đơn</th>
+                        <th>Ngày đặt</th>
+                        <th>Địa chỉ giao</th>
+                        <th class="text-end">Tổng tiền</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-center" style="width:60px"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model)
+                    {
+                        var (label, css) = statusMap.TryGetValue(order.Status, out var sv)
+                            ? sv : ("Không rõ", "bg-secondary text-white");
+                        <tr>
+                            <td class="fw-semibold">#@order.OrderID</td>
+                            <td>@order.OrderTime.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <div>@order.DeliveryProvince</div>
+                                <div class="text-muted" style="max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                    @order.DeliveryAddress
+                                </div>
+                            </td>
+                            <td class="text-end fw-semibold" style="color:#e53935;">
+                                @order.SumOfPrice.ToString("N0") đ
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @css">@label</span>
+                            </td>
+                            <td class="text-center">
+                                <a asp-controller="Order" asp-action="Detail"
+                                   asp-route-id="@order.OrderID"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

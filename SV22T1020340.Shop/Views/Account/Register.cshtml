@@ -1,0 +1,97 @@
+@{
+    ViewBag.Title = "Đăng ký tài khoản";
+  
+
+    // Giữ lại giá trị đã nhập khi có lỗi — chỉ đọc Form khi là POST
+    var isPost        = Context.Request.Method == "POST";
+    var fCustomerName = isPost ? Context.Request.Form["customerName"].ToString() : "";
+    var fContactName  = isPost ? Context.Request.Form["contactName"].ToString()  : "";
+    var fEmail        = isPost ? Context.Request.Form["email"].ToString()         : "";
+    var fPhone        = isPost ? Context.Request.Form["phone"].ToString()         : "";
+    var fProvince     = isPost ? Context.Request.Form["province"].ToString()      : "";
+    var fAddress      = isPost ? Context.Request.Form["address"].ToString()       : "";
+}
+
+<div class="auth-card" style="max-width:560px;">
+    <div class="text-center mb-4">
+        <i class="bi bi-person-plus-fill fs-1 text-primary-shop"></i>
+        <h4 class="auth-title mt-2">Đăng ký tài khoản</h4>
+    </div>
+
+    <form method="post" action="@Url.Action("Register","Account")">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger">
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div><i class="bi bi-exclamation-circle me-1"></i>@error.ErrorMessage</div>
+                }
+            </div>
+        }
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Họ tên <span class="text-danger">*</span></label>
+                <input type="text" name="customerName" class="form-control"
+                       placeholder="Nguyễn Văn A" value="@fCustomerName" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Tên giao dịch</label>
+                <input type="text" name="contactName" class="form-control"
+                       placeholder="Tên hiển thị..." value="@fContactName" />
+            </div>
+            <div class="col-12">
+                <label class="form-label fw-semibold">Email <span class="text-danger">*</span></label>
+                <input type="email" name="email" class="form-control"
+                       placeholder="example@email.com" value="@fEmail" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Mật khẩu <span class="text-danger">*</span></label>
+                <input type="password" name="password" class="form-control"
+                       placeholder="Tối thiểu 6 ký tự" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Xác nhận mật khẩu <span class="text-danger">*</span></label>
+                <input type="password" name="confirmPassword" class="form-control"
+                       placeholder="Nhập lại mật khẩu" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Điện thoại</label>
+                <input type="tel" name="phone" class="form-control"
+                       placeholder="0999 999 xxx" value="@fPhone" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Tỉnh/Thành</label>
+                <select name="province" class="form-select">
+                    <option value="">-- Chọn Tỉnh/Thành --</option>
+                    @{
+                        var provinces = await SV22T1020340.BusinessLayers.DictionaryDataService.ListProvincesAsync();
+                    }
+                    @foreach (var p in provinces)
+                    {
+                        <option value="@p.ProvinceName"
+                                selected="@(fProvince == p.ProvinceName ? "selected" : null)">
+                            @p.ProvinceName
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Địa chỉ</label>
+                <textarea name="address" class="form-control" rows="2"
+                          placeholder="Số nhà, đường, phường/xã...">@fAddress</textarea>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-shop-primary mt-4">
+            <i class="bi bi-person-check me-2"></i>Đăng ký
+        </button>
+
+        <div class="text-center text-muted small mt-3">
+            Đã có tài khoản?
+            <a href="@Url.Action("Login","Account")" class="text-primary-shop fw-semibold">
+                Đăng nhập
+            </a>
+        </div>
+    </form>
+</div>

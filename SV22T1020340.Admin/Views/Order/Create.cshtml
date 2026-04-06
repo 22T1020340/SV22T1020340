@@ -1,0 +1,173 @@
+﻿@model ProductSearchInput
+@{
+    ViewBag.Title = "Lập đơn hàng";
+}
+
+<div class="row">
+    <div class="col-4">
+        <div class="card card-outline card-primary h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-search"></i>
+                    Lựa chọn hàng cần bán
+                </h5>
+            </div>
+
+            <div class="card-body">
+                <form id="formSearch"
+                      method="get"
+                      action="~/Order/SearchProduct"
+                      data-target="searchResult"
+                      onsubmit="paginationSearch(event, this, 1)">
+
+                    <input type="hidden" asp-for="PageSize" />
+                    <input type="hidden" asp-for="CategoryID" />
+                    <input type="hidden" asp-for="SupplierID" />
+                    <input type="hidden" asp-for="MinPrice" />
+                    <input type="hidden" asp-for="MaxPrice" />
+
+                    <div class="input-group">
+                        <input class="form-control"
+                               asp-for="SearchValue"
+                               placeholder="Nhập tên mặt hàng cần tìm" autofocus />
+                        <button class="btn btn-primary">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <div id="searchResult" class="mt-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-8">
+        <div class="row">
+            <div class="col-12" id="cart"></div>
+        </div>
+
+        <div class="row mt-3">
+            <div class="col-12">
+                <div class="card card-outline card-info">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-person"></i>
+                            Thông tin khách hàng &amp; nơi giao hàng
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" id="formCreateOrder" action="~/Order/CreateOrder" onsubmit="createOrder(event, this)">
+
+                            <div class="row mb-3">
+                                <label class="col-md-2 col-form-label">Khách hàng</label>
+                                <div class="col-md-10">
+                                    <select name="customerID" class="form-select">
+                                        <option value="0">-- Chọn khách hàng --</option>
+                                        @foreach (var c in await SV22T1020340.Admin.SelectListHelper.Customers())
+                                        {
+                                            <option value="@c.Value">@c.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label class="col-md-2 col-form-label">Tỉnh/thành</label>
+                                <div class="col-md-10">
+                                    <select name="province" class="form-select"
+                                            asp-items="await SelectListHelper.Provinces()">
+                                        <option value="">-- Chọn Tỉnh/Thành --</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <label class="col-md-2 col-form-label">Địa chỉ</label>
+                                <div class="col-md-10">
+                                    <textarea class="form-control" name="address" rows="2"
+                                              placeholder="Địa chỉ giao hàng..."></textarea>
+                                </div>
+                            </div>
+
+                            <div class="text-end">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-circle"></i>
+                                    Lập đơn hàng
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            paginationSearch(null, document.getElementById("formSearch"), @Model.Page);
+            showCart();
+        });
+
+        // ===== GIỎ HÀNG =====
+        function showCart() {
+            fetch('/Order/ShowCart')
+                .then(r => r.text())
+                .then(html => { document.getElementById('cart').innerHTML = html; })
+                .catch(err => console.error('ShowCart error:', err));
+        }
+
+        function addCartItem(event, form) {
+            event.preventDefault();
+            fetch('/Order/AddCartItem', { method: 'POST', body: new FormData(form) })
+                .then(r => r.json())
+                .then(result => {
+                    if (result.code === 1) showCart();
+                    else alert(result.message);
+                });
+        }
+
+        function deleteCartItem(productId) {
+            fetch(`/Order/DeleteCartItem?productId=${productId}`, { method: 'POST' })
+                .then(() => showCart());
+        }
+
+        function clearCart() {
+            fetch('/Order/ClearCart', { method: 'POST' })
+                .then(() => showCart());
+        }
+
+        function updateCartItem(form) {
+            const formData = new FormData(form);
+            const quantity = formData.get('Quantity');
+            if (!quantity || isNaN(quantity) || parseInt(quantity) <= 0) {
+                alert("Vui lòng nhập số lượng lớn hơn 0");
+                return;
+            }
+            fetch('/Order/UpdateCartItem', { method: 'POST', body: formData })
+                .then(r => r.json())
+                .then(result => {
+                    if (result.code !== 1) { alert(result.message); return; }
+                    const modalEl = document.getElementById('modalEditCartItem');
+                    if (modalEl) {
+                        const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                        modal.hide();
+                    }
+                    showCart();
+                });
+        }
+
+        // ===== TẠO ĐƠN HÀNG =====
+        function createOrder(event, form) {
+            event.preventDefault();
+            fetch(form.action, { method: 'POST', body: new FormData(form) })
+                .then(r => r.json())
+                .then(result => {
+                    if (result.code === 0) { alert(result.message); return; }
+                    window.location.href = `/Order/Detail/${result.code}`;
+                })
+                .catch(() => alert('Không thể tạo đơn hàng'));
+        }
+    </script>
+}

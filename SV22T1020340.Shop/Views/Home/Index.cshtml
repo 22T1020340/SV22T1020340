@@ -1,0 +1,150 @@
+﻿@using SV22T1020340.Models.Catalog
+@{
+    ViewBag.Title = "Trang chủ";
+    var categories  = ViewBag.Categories  as List<Category>  ?? new();
+    var newProducts = ViewBag.NewProducts as List<Product>   ?? new();
+}
+
+<!-- BANNER -->
+<div class="banner-section mb-4">
+    <div class="banner-main d-flex align-items-center justify-content-center">
+        <div class="text-center text-white p-5">
+            <h1 class="fw-bold mb-2">Chào mừng đến VMQ Shop</h1>
+            <p class="fs-5 mb-4">Sản phẩm chính hãng — Giao hàng nhanh — Giá tốt nhất</p>
+            <a href="@Url.Action("Index","Product")" class="btn btn-light btn-lg px-4 fw-bold" style="color:var(--primary)">
+                <i class="bi bi-grid me-2"></i>Xem tất cả sản phẩm
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- FEATURE BADGES -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="feature-badge">
+            <i class="bi bi-truck fs-3 text-primary-shop"></i>
+            <div>
+                <div class="fw-bold">Giao hàng tận nơi</div>
+                <div class="small text-muted">Nhanh chóng — Bí mật</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature-badge">
+            <i class="bi bi-shield-check fs-3 text-primary-shop"></i>
+            <div>
+                <div class="fw-bold">Bảo hành dài hạn</div>
+                <div class="small text-muted">Bảo hành từ 1–2 năm</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature-badge">
+            <i class="bi bi-patch-check fs-3 text-primary-shop"></i>
+            <div>
+                <div class="fw-bold">Sản phẩm chính hãng</div>
+                <div class="small text-muted">Cam kết 100% chính hãng</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DANH MỤC -->
+@if (categories.Any())
+{
+    <div class="mb-4">
+        <h5 class="section-title">Danh mục sản phẩm</h5>
+        <div class="row g-2">
+            @foreach (var cat in categories.Take(8))
+            {
+                <div class="col-6 col-md-3 col-lg-2">
+                    <a href="@Url.Action("Index","Product", new { categoryID = cat.CategoryID })"
+                       class="category-card text-decoration-none">
+                        <i class="bi bi-tag fs-4 text-primary-shop"></i>
+                        <div class="small fw-semibold text-dark mt-1">@cat.CategoryName</div>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- SẢN PHẨM MỚI -->
+@if (newProducts.Any())
+{
+    <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="section-title mb-0">Sản phẩm mới nhất</h5>
+            <a href="@Url.Action("Index","Product")" class="text-primary-shop text-decoration-none small fw-semibold">
+                Xem tất cả <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="row g-3">
+            @foreach (var p in newProducts)
+            {
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="product-card">
+                        <a href="@Url.Action("Detail","Product", new { id = p.ProductID })">
+                            <img src="@(string.IsNullOrEmpty(p.Photo) ? "/images/nophoto.png" : "/images/products/" + p.Photo)"
+                                 class="product-card-img" alt="@p.ProductName" />
+                        </a>
+                        <div class="product-card-body">
+                            <a href="@Url.Action("Detail","Product", new { id = p.ProductID })"
+                               class="text-decoration-none">
+                                <div class="product-card-name">@p.ProductName</div>
+                            </a>
+                            <div class="product-card-price">@p.Price.ToString("N0") đ</div>
+                            <div class="product-card-unit text-muted mb-2">@p.Unit</div>
+                            <button class="btn-add-cart"
+                                    onclick="addToCart(@p.ProductID, '@p.ProductName.Replace("'","\\'")', @p.Price)">
+                                <i class="bi bi-cart-plus me-1"></i>Thêm vào giỏ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+function addToCart(productID, productName, price) {
+    fetch('/Cart/AddItem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productID, quantity: 1, salePrice: price })
+    })
+    .then(r => r.json())
+    .then(result => {
+        if (result.code === 1) {
+            // Cập nhật số lượng giỏ hàng trên header
+            const badge = document.querySelector('.cart-badge');
+            if (badge) badge.textContent = result.cartCount;
+            else {
+                const cartIcon = document.querySelector('.bi-cart3').parentElement;
+                const span = document.createElement('span');
+                span.className = 'cart-badge';
+                span.textContent = result.cartCount;
+                cartIcon.appendChild(span);
+            }
+            // Thông báo nhỏ
+            showToast(productName + ' đã được thêm vào giỏ hàng!');
+        }
+    })
+    .catch(() => alert('Có lỗi xảy ra'));
+}
+
+function showToast(message) {
+    const toast = document.createElement('div');
+    toast.className = 'shop-toast';
+    toast.innerHTML = `<i class="bi bi-check-circle-fill me-2"></i>${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+    }, 2500);
+}
+</script>
+}
